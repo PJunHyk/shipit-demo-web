@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Focus Timer</title>
+  <style>
+    body{margin:0;min-height:100vh;display:grid;place-items:center;font-family:system-ui,sans-serif;background:#0f172a;color:#e2e8f0}
+    main{text-align:center}
+    #t{font-size:5rem;font-variant-numeric:tabular-nums;margin:.2em 0}
+    button{font-size:1rem;padding:.6em 1.2em;margin:0 .3em;border:0;border-radius:.6em;cursor:pointer}
+    #go{background:#6366f1;color:#fff}
+    #rs{background:#334155;color:#e2e8f0}
+    p{opacity:.7}
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Focus Timer</h1>
+    <div id="t">25:00</div>
+    <button id="go">시작</button>
+    <button id="rs">리셋</button>
+    <p id="n"></p>
+    <p><small>주소 뒤에 ?s=5 를 붙이면 5초 타이머로 테스트할 수 있어요</small></p>
+  </main>
+  <script>
+    const D = Number(new URLSearchParams(location.search).get('s')) || 25 * 60;
+    const t = document.getElementById('t'), go = document.getElementById('go'), n = document.getElementById('n');
+    let left = D, timer = null, done = 0;
+    try { done = Number(localStorage.getItem('done')) || 0; } catch (e) {}
+
+    function show() {
+      const mm = String(Math.floor(left / 60)).padStart(2, '0'), ss = String(left % 60).padStart(2, '0');
+      t.textContent = mm + ':' + ss;
+      n.textContent = '완료한 세션: ' + done;
+    }
+    function stop() { clearInterval(timer); timer = null; go.textContent = '시작'; }
+
+    go.onclick = () => {
+      if (timer) return stop();
+      go.textContent = '일시정지';
+      timer = setInterval(() => {
+        left--;
+        if (left <= 0) {
+          stop(); left = D; done++;
+          try { localStorage.setItem('done', done); } catch (e) {}
+        }
+        show();
+      }, 1000);
+    };
+    document.getElementById('rs').onclick = () => { stop(); left = D; show(); };
+    show();
+  </script>
+</body>
+</html>
