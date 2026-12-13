@@ -14,16 +14,21 @@
 <body>
   <main>
     <canvas id="c" width="320" height="320"></canvas>
-    <p>방향키 / WASD로 조작 · 게임 오버 후 클릭 또는 스페이스로 재시작</p>
+    <p>방향키 / WASD로 조작 · 첫 입력(방향키/클릭)으로 시작</p>
   </main>
   <script>
     const c = document.getElementById('c'), x = c.getContext('2d'), N = 16, S = 20;
-    let snake, dir, next, food, score, alive, timer, best = 0;
+    let snake, dir, next, food, score, alive, waiting, timer, best = 0;
     try { best = Number(localStorage.getItem('best')) || 0; } catch (e) {}
 
+    // 준비 상태로 초기화: 첫 입력(방향키/클릭)을 받으면 start()로 시작합니다.
     function reset() {
-      snake = [{ x: 8, y: 8 }]; dir = next = { x: 1, y: 0 }; score = 0; alive = true;
-      place(); clearInterval(timer); timer = setInterval(step, 120); draw();
+      snake = [{ x: 8, y: 8 }]; dir = next = { x: 1, y: 0 }; score = 0; alive = true; waiting = true;
+      place(); clearInterval(timer); draw();
+    }
+    function start() {
+      if (!waiting) return;
+      waiting = false; timer = setInterval(step, 120);
     }
     function place() {
       do { food = { x: Math.random() * N | 0, y: Math.random() * N | 0 }; }
@@ -47,19 +52,27 @@
       x.fillStyle = '#22c55e'; snake.forEach(s => x.fillRect(s.x * S, s.y * S, S - 2, S - 2));
       x.fillStyle = '#e2e8f0'; x.font = '14px system-ui'; x.textAlign = 'left';
       x.fillText('점수 ' + score + ' · 최고 ' + best, 8, 16);
-      if (!alive) {
+      if (!alive || waiting) {
         x.fillStyle = 'rgba(0,0,0,.6)'; x.fillRect(0, 0, 320, 320);
         x.fillStyle = '#fff'; x.textAlign = 'center';
-        x.font = '22px system-ui'; x.fillText('게임 오버', 160, 150);
-        x.font = '14px system-ui'; x.fillText('클릭 또는 스페이스로 재시작', 160, 178);
+        x.font = '22px system-ui'; x.fillText(alive ? '준비' : '게임 오버', 160, 150);
+        x.font = '14px system-ui';
+        x.fillText(alive ? '방향키 또는 클릭으로 시작' : '클릭 또는 스페이스로 다시 하기', 160, 178);
       }
     }
     addEventListener('keydown', e => {
       const m = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0], w: [0, -1], s: [0, 1], a: [-1, 0], d: [1, 0] }[e.key];
-      if (m) { e.preventDefault(); if (m[0] !== -dir.x || m[1] !== -dir.y) next = { x: m[0], y: m[1] }; }
-      else if (e.key === ' ' && !alive) { e.preventDefault(); reset(); }
+      if (m) {
+        e.preventDefault();
+        if (!alive) return;
+        if (m[0] !== -dir.x || m[1] !== -dir.y) next = { x: m[0], y: m[1] };
+        start();
+      } else if (e.key === ' ') {
+        e.preventDefault();
+        if (!alive) reset(); else start();
+      }
     });
-    c.addEventListener('click', () => { if (!alive) reset(); });
+    c.addEventListener('click', () => { if (!alive) reset(); else start(); });
     reset();
   </script>
 </body>
